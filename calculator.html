@@ -1,0 +1,871 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>XAU/USD Gold Lot Calculator</title>
+  <style>
+    /* ==========================================================================
+       1. DESIGN TOKENS (OBSIDIAN BLACK & GOLD)
+       ========================================================================== */
+    :root {
+      --bg-page: #080a0e;
+      --bg-card: #11151d;
+      --bg-input: #07090c;
+      --border-subtle: #1e2533;
+      --border-gold: rgba(245, 184, 46, 0.38);
+
+      --text-main: #f8fafc;
+      --text-dim: #94a3b8;
+      --text-muted: #64748b;
+
+      --gold: #f5b82e;
+      --gold-light: #fde08d;
+      --gold-bg: rgba(245, 184, 46, 0.14);
+
+      --green: #10b981;
+      --green-light: #6ee7b7;
+      --green-bg: rgba(16, 185, 129, 0.14);
+      --green-border: rgba(16, 185, 129, 0.4);
+
+      --cyan: #22d3ee;
+      --cyan-light: #67e8f9;
+      --cyan-bg: rgba(34, 211, 238, 0.14);
+      --cyan-border: rgba(34, 211, 238, 0.4);
+
+      --red: #ef4444;
+      --red-light: #fca5a5;
+      --red-bg: rgba(239, 68, 68, 0.14);
+      --red-border: rgba(239, 68, 68, 0.4);
+
+      --font-sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      --radius-md: 12px;
+      --radius-lg: 18px;
+      --transition: 0.18s ease;
+    }
+
+    /* ==========================================================================
+       2. BASE & RESET
+       ========================================================================== */
+    *, *::before, *::after {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      font-family: var(--font-sans);
+      background-color: var(--bg-page);
+      background-image: radial-gradient(circle at 50% 0%, rgba(245, 184, 46, 0.08) 0%, transparent 55%);
+      color: var(--text-main);
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      padding: 1rem;
+      line-height: 1.45;
+    }
+
+    button, input {
+      font-family: inherit;
+      color: inherit;
+    }
+
+    button {
+      cursor: pointer;
+      border: none;
+      background: none;
+    }
+
+    input[type="number"]::-webkit-inner-spin-button,
+    input[type="number"]::-webkit-outer-spin-button {
+      -webkit-appearance: none;
+      margin: 0;
+    }
+    input[type="number"] {
+      -moz-appearance: textfield;
+    }
+
+    .hidden {
+      display: none !important;
+    }
+
+    /* ==========================================================================
+       3. CONTAINER & HEADER
+       ========================================================================== */
+    .container {
+      width: 100%;
+      max-width: 960px;
+      margin: 0 auto;
+    }
+
+    .topbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.75rem;
+      padding: 0.5rem 0 1.25rem;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 0.65rem;
+    }
+
+    .brand-icon {
+      width: 38px;
+      height: 38px;
+      border-radius: 10px;
+      background: var(--gold-bg);
+      border: 1px solid var(--border-gold);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-family: var(--font-mono);
+      font-weight: 900;
+      font-size: 0.8rem;
+      color: var(--gold);
+    }
+
+    .brand-title {
+      font-size: 1.05rem;
+      font-weight: 800;
+      letter-spacing: -0.01em;
+    }
+
+    .brand-title span {
+      color: var(--gold);
+    }
+
+    .btn-clear {
+      padding: 0.5rem 0.9rem;
+      border-radius: 10px;
+      background: var(--bg-card);
+      border: 1px solid var(--border-subtle);
+      color: var(--text-dim);
+      font-size: 0.78rem;
+      font-weight: 700;
+      transition: all var(--transition);
+    }
+
+    .btn-clear:hover {
+      color: var(--text-main);
+      border-color: var(--border-gold);
+    }
+
+    /* ==========================================================================
+       4. RESPONSIVE GRID
+       ========================================================================== */
+    .grid {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 1.25rem;
+      align-items: start;
+    }
+
+    @media (min-width: 840px) {
+      .grid {
+        grid-template-columns: 1.15fr 0.85fr;
+        gap: 1.5rem;
+      }
+    }
+
+    .card {
+      background: var(--bg-card);
+      border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-lg);
+      padding: 1.35rem;
+      box-shadow: 0 18px 36px -12px rgba(0, 0, 0, 0.7);
+    }
+
+    .card-gold {
+      border-color: var(--border-gold);
+    }
+
+    /* ==========================================================================
+       5. INPUTS SECTION (5 CLEAN FIELDS)
+       ========================================================================== */
+    .section-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.5rem;
+      margin-bottom: 1.1rem;
+      padding-bottom: 0.8rem;
+      border-bottom: 1px solid var(--border-subtle);
+    }
+
+    .section-title {
+      font-size: 0.76rem;
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--gold);
+    }
+
+    .dir-badge {
+      font-family: var(--font-mono);
+      font-size: 0.74rem;
+      font-weight: 800;
+      padding: 0.25rem 0.65rem;
+      border-radius: 8px;
+      background: rgba(30, 37, 51, 0.9);
+      color: var(--text-dim);
+    }
+
+    .dir-badge.buy {
+      background: var(--green-bg);
+      border: 1px solid var(--green-border);
+      color: var(--green);
+    }
+
+    .dir-badge.sell {
+      background: var(--red-bg);
+      border: 1px solid var(--red-border);
+      color: var(--red);
+    }
+
+    .row-2 {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 0.9rem;
+    }
+
+    @media (min-width: 500px) {
+      .row-2 {
+        grid-template-columns: 1fr 1fr;
+      }
+    }
+
+    .row-3 {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 0.9rem;
+      margin-top: 1rem;
+      padding-top: 1rem;
+      border-top: 1px solid var(--border-subtle);
+    }
+
+    @media (min-width: 540px) {
+      .row-3 {
+        grid-template-columns: repeat(3, 1fr);
+      }
+    }
+
+    .field-label {
+      display: block;
+      font-size: 0.76rem;
+      font-weight: 700;
+      color: var(--text-main);
+      margin-bottom: 0.4rem;
+    }
+
+    .field-label.sl { color: var(--red-light); }
+    .field-label.tp { color: var(--green-light); }
+    .field-label span {
+      color: var(--text-muted);
+      font-weight: 500;
+      font-size: 0.7rem;
+    }
+
+    .input-box {
+      display: flex;
+      align-items: center;
+      background: var(--bg-input);
+      border: 1.5px solid var(--border-subtle);
+      border-radius: var(--radius-md);
+      padding: 0 0.85rem;
+      height: 50px;
+      transition: border-color var(--transition), box-shadow var(--transition);
+    }
+
+    .input-box:focus-within {
+      border-color: var(--gold);
+      box-shadow: 0 0 0 3px rgba(245, 184, 46, 0.15);
+    }
+
+    .input-box.sl:focus-within {
+      border-color: var(--red);
+      box-shadow: 0 0 0 3px rgba(239, 68, 68, 0.15);
+    }
+
+    .input-box.tp:focus-within {
+      border-color: var(--green);
+      box-shadow: 0 0 0 3px rgba(16, 185, 129, 0.15);
+    }
+
+    .unit {
+      font-family: var(--font-mono);
+      font-weight: 800;
+      font-size: 0.95rem;
+      color: var(--gold);
+      user-select: none;
+    }
+
+    .unit.pre { margin-right: 0.4rem; }
+    .unit.suf { margin-left: 0.4rem; }
+
+    .input-box input {
+      width: 100%;
+      background: transparent;
+      border: none;
+      outline: none;
+      font-family: var(--font-mono);
+      font-size: 1.08rem;
+      font-weight: 800;
+      color: var(--text-main);
+    }
+
+    .input-box input::placeholder {
+      color: #334155;
+      font-weight: 600;
+    }
+
+    .alert-box {
+      margin-top: 0.9rem;
+      padding: 0.7rem 0.9rem;
+      border-radius: 10px;
+      background: var(--red-bg);
+      border: 1px solid var(--red-border);
+      color: var(--red-light);
+      font-size: 0.78rem;
+      font-weight: 600;
+    }
+
+    /* ==========================================================================
+       6. OUTPUT CARD (LOT SIZE, TIER BADGE, COPY BUTTON, R:R)
+       ========================================================================== */
+    .result-card {
+      background: linear-gradient(180deg, #151b26 0%, #0d1017 100%);
+      border: 1.5px solid var(--border-gold);
+      border-radius: var(--radius-lg);
+      padding: 1.4rem;
+      box-shadow: 0 20px 40px -12px rgba(0, 0, 0, 0.8), 0 0 30px -8px rgba(245, 184, 46, 0.22);
+      text-align: center;
+    }
+
+    .result-kicker {
+      font-size: 0.74rem;
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: var(--gold);
+    }
+
+    /* Lot Tier Classification Badge */
+    .tier-pill {
+      display: inline-block;
+      margin-top: 0.65rem;
+      padding: 0.35rem 0.85rem;
+      border-radius: 999px;
+      font-family: var(--font-mono);
+      font-size: 0.75rem;
+      font-weight: 800;
+      letter-spacing: 0.03em;
+      background: rgba(30, 37, 51, 0.9);
+      border: 1px solid var(--border-subtle);
+      color: var(--text-dim);
+    }
+
+    .tier-pill.micro {
+      background: var(--green-bg);
+      border-color: var(--green-border);
+      color: var(--green-light);
+    }
+
+    .tier-pill.mini {
+      background: var(--cyan-bg);
+      border-color: var(--cyan-border);
+      color: var(--cyan-light);
+    }
+
+    .tier-pill.standard {
+      background: var(--gold-bg);
+      border-color: var(--border-gold);
+      color: var(--gold-light);
+    }
+
+    .tier-pill.below {
+      background: var(--red-bg);
+      border-color: var(--red-border);
+      color: var(--red-light);
+    }
+
+    /* Giant Tappable Lot Readout */
+    .lot-tap {
+      display: block;
+      width: 100%;
+      margin: 0.85rem 0 0.35rem;
+      padding: 0.3rem;
+      border-radius: 14px;
+      transition: transform var(--transition), background var(--transition);
+    }
+
+    .lot-tap:hover {
+      background: rgba(245, 184, 46, 0.07);
+    }
+
+    .lot-tap:active {
+      transform: scale(0.97);
+    }
+
+    .lot-number {
+      font-family: var(--font-mono);
+      font-size: clamp(3.4rem, 10vw, 4.5rem);
+      font-weight: 900;
+      line-height: 1;
+      letter-spacing: -0.03em;
+      color: var(--text-main);
+    }
+
+    .lot-tap:hover .lot-number {
+      color: var(--gold-light);
+    }
+
+    .small-account-note {
+      font-size: 0.76rem;
+      color: var(--red-light);
+      background: var(--red-bg);
+      border: 1px solid var(--red-border);
+      border-radius: 10px;
+      padding: 0.6rem 0.75rem;
+      margin: 0.5rem 0 0.85rem;
+      line-height: 1.4;
+    }
+
+    .small-account-note strong {
+      font-family: var(--font-mono);
+      color: var(--text-main);
+    }
+
+    /* Full-Width Copy CTA Button */
+    .btn-copy {
+      width: 100%;
+      height: 54px;
+      margin-top: 0.75rem;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 0.55rem;
+      background: linear-gradient(90deg, var(--gold-light), var(--gold));
+      color: #080a0e;
+      font-weight: 900;
+      font-size: 0.92rem;
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+      border-radius: var(--radius-md);
+      box-shadow: 0 10px 24px -6px rgba(245, 184, 46, 0.45);
+      transition: all var(--transition);
+    }
+
+    .btn-copy:hover {
+      filter: brightness(1.06);
+      transform: translateY(-1px);
+    }
+
+    .btn-copy:active {
+      transform: scale(0.98);
+    }
+
+    .btn-copy.copied {
+      background: var(--green);
+      color: #04130d;
+      box-shadow: 0 10px 24px -6px rgba(16, 185, 129, 0.5);
+    }
+
+    /* Clean Summary Metrics */
+    .metrics {
+      margin-top: 1.25rem;
+      padding-top: 1rem;
+      border-top: 1px solid var(--border-subtle);
+      text-align: left;
+    }
+
+    .metric-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0.55rem 0;
+      border-bottom: 1px solid rgba(30, 37, 51, 0.7);
+      font-size: 0.84rem;
+    }
+
+    .metric-row:last-child {
+      border-bottom: none;
+      padding-bottom: 0;
+    }
+
+    .metric-label {
+      color: var(--text-dim);
+    }
+
+    .metric-val {
+      font-family: var(--font-mono);
+      font-weight: 800;
+      color: var(--text-main);
+    }
+
+    .metric-val.red { color: var(--red); }
+    .metric-val.green { color: var(--green); }
+    .metric-val.gold { color: var(--gold-light); }
+  </style>
+</head>
+<body>
+
+  <div class="container">
+    <!-- Top Header -->
+    <header class="topbar">
+      <div class="brand">
+        <div class="brand-icon">XAU</div>
+        <h1 class="brand-title">GOLD <span>LOT CALCULATOR</span></h1>
+      </div>
+      <button id="clearBtn" type="button" class="btn-clear">Clear All</button>
+    </header>
+
+    <!-- Main Two-Column Grid -->
+    <main class="grid">
+      <!-- Left Card: 5 Blank Inputs -->
+      <section class="card card-gold" aria-label="Trade Inputs">
+        <div class="section-head">
+          <span class="section-title">Enter Your Trade Details</span>
+          <span id="dirBadge" class="dir-badge">BUY / SELL</span>
+        </div>
+
+        <!-- Account Amount & Risk % -->
+        <div class="row-2">
+          <div>
+            <label for="balanceInput" class="field-label">Account Amount ($)</label>
+            <div class="input-box">
+              <span class="unit pre">$</span>
+              <input id="balanceInput" type="number" inputmode="decimal" step="any" min="0" placeholder="e.g. 100" autofocus />
+            </div>
+          </div>
+
+          <div>
+            <label for="riskInput" class="field-label">Risk Percentage (%)</label>
+            <div class="input-box">
+              <input id="riskInput" type="number" inputmode="decimal" step="any" min="0" max="100" placeholder="e.g. 2" />
+              <span class="unit suf">%</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Entry, Stop Loss, Take Profit -->
+        <div class="row-3">
+          <div>
+            <label for="entryInput" class="field-label">Entry Price</label>
+            <div class="input-box">
+              <input id="entryInput" type="number" inputmode="decimal" step="any" placeholder="e.g. 2650.00" />
+            </div>
+          </div>
+
+          <div>
+            <label for="slInput" class="field-label sl">Stop Loss (SL)</label>
+            <div class="input-box sl">
+              <input id="slInput" type="number" inputmode="decimal" step="any" placeholder="e.g. 2645.00" />
+            </div>
+          </div>
+
+          <div>
+            <label for="tpInput" class="field-label tp">Take Profit <span>(Optional)</span></label>
+            <div class="input-box tp">
+              <input id="tpInput" type="number" inputmode="decimal" step="any" placeholder="e.g. 2665.00" />
+            </div>
+          </div>
+        </div>
+
+        <!-- Inline Error Alert -->
+        <div id="alertBox" class="alert-box hidden" role="alert"></div>
+      </section>
+
+      <!-- Right Card: Lot Result, Classification, Copy CTA & R:R -->
+      <section class="result-card" aria-label="Calculated Lot Size">
+        <div class="result-kicker">Recommended Lot to Use</div>
+
+        <!-- Automatic Lot Tier Classification -->
+        <div>
+          <span id="tierBadge" class="tier-pill">ENTER TRADE DETAILS</span>
+        </div>
+
+        <!-- Giant Clickable Lot Number -->
+        <button id="lotTapBtn" type="button" class="lot-tap" title="Tap to copy lot size">
+          <span id="lotDisplay" class="lot-number">0.00</span>
+        </button>
+
+        <!-- Helpful Note for $10 Accounts when Exact Lot < 0.01 -->
+        <div id="smallAccountNote" class="small-account-note hidden"></div>
+
+        <!-- Primary One-Tap Copy Button -->
+        <button id="copyBtn" type="button" class="btn-copy">
+          <svg id="copyIcon" width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+            <rect x="9" y="9" width="13" height="13" rx="2" ry="2"></rect>
+            <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path>
+          </svg>
+          <span id="copyBtnText">COPY LOT SIZE</span>
+        </button>
+
+        <!-- Clean Essential Metrics -->
+        <div class="metrics">
+          <div class="metric-row">
+            <span class="metric-label">Risk-to-Reward (R:R)</span>
+            <span id="rrVal" class="metric-val gold">— : —</span>
+          </div>
+          <div class="metric-row">
+            <span class="metric-label">Risk Amount ($)</span>
+            <span id="riskAmountVal" class="metric-val red">$0.00</span>
+          </div>
+          <div class="metric-row">
+            <span class="metric-label">Potential Profit ($)</span>
+            <span id="profitAmountVal" class="metric-val green">—</span>
+          </div>
+          <div class="metric-row">
+            <span class="metric-label">Stop Loss Distance</span>
+            <span id="slDistVal" class="metric-val">$0.00 (0 pts)</span>
+          </div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <script>
+    (() => {
+      'use strict';
+
+      // Standard XAU/USD Gold specification: 1.00 Standard Lot = $100 per $1.00 price move ($1 per $0.01 point)
+      const DOLLARS_PER_MOVE_PER_LOT = 100;
+
+      const el = {
+        balance: document.getElementById('balanceInput'),
+        risk: document.getElementById('riskInput'),
+        entry: document.getElementById('entryInput'),
+        sl: document.getElementById('slInput'),
+        tp: document.getElementById('tpInput'),
+        clearBtn: document.getElementById('clearBtn'),
+
+        dirBadge: document.getElementById('dirBadge'),
+        alertBox: document.getElementById('alertBox'),
+        tierBadge: document.getElementById('tierBadge'),
+        lotTapBtn: document.getElementById('lotTapBtn'),
+        lotDisplay: document.getElementById('lotDisplay'),
+        smallAccountNote: document.getElementById('smallAccountNote'),
+
+        copyBtn: document.getElementById('copyBtn'),
+        copyIcon: document.getElementById('copyIcon'),
+        copyBtnText: document.getElementById('copyBtnText'),
+
+        rrVal: document.getElementById('rrVal'),
+        riskAmountVal: document.getElementById('riskAmountVal'),
+        profitAmountVal: document.getElementById('profitAmountVal'),
+        slDistVal: document.getElementById('slDistVal')
+      };
+
+      let copyTimer = null;
+
+      function formatUSD(amount) {
+        if (!Number.isFinite(amount) || Number.isNaN(amount)) return '$0.00';
+        return '$' + amount.toLocaleString('en-US', {
+          minimumFractionDigits: 2,
+          maximumFractionDigits: 2
+        });
+      }
+
+      function showError(msg) {
+        if (msg) {
+          el.alertBox.textContent = msg;
+          el.alertBox.classList.remove('hidden');
+        } else {
+          el.alertBox.classList.add('hidden');
+        }
+      }
+
+      function resetOutput(statusText) {
+        el.dirBadge.className = 'dir-badge';
+        el.dirBadge.textContent = 'BUY / SELL';
+
+        el.tierBadge.className = 'tier-pill';
+        el.tierBadge.textContent = statusText || 'ENTER TRADE DETAILS';
+
+        el.lotDisplay.textContent = '0.00';
+        el.smallAccountNote.classList.add('hidden');
+
+        if (!copyTimer) {
+          el.copyBtnText.textContent = 'COPY LOT SIZE';
+        }
+
+        el.rrVal.textContent = '— : —';
+        el.riskAmountVal.textContent = '$0.00';
+        el.profitAmountVal.textContent = '—';
+        el.slDistVal.textContent = '$0.00 (0 pts)';
+      }
+
+      function calculate() {
+        const balance = parseFloat(el.balance.value);
+        const riskPct = parseFloat(el.risk.value);
+        const entry = parseFloat(el.entry.value);
+        const sl = parseFloat(el.sl.value);
+        const tp = parseFloat(el.tp.value);
+
+        // Wait quietly if user hasn't finished typing required fields
+        if (Number.isNaN(balance) || Number.isNaN(riskPct) || Number.isNaN(entry) || Number.isNaN(sl)) {
+          showError('');
+          resetOutput('ENTER TRADE DETAILS');
+          return;
+        }
+
+        if (balance <= 0 || riskPct <= 0 || entry <= 0 || sl <= 0) {
+          showError('All numbers must be greater than zero.');
+          resetOutput('INVALID INPUT');
+          return;
+        }
+
+        const slDistance = Math.abs(entry - sl);
+        if (slDistance === 0) {
+          showError('Stop Loss (SL) cannot be equal to Entry Price.');
+          resetOutput('INVALID STOP LOSS');
+          return;
+        }
+
+        showError('');
+
+        // 1. Detect BUY or SELL
+        const isBuy = entry > sl;
+        el.dirBadge.className = isBuy ? 'dir-badge buy' : 'dir-badge sell';
+        el.dirBadge.textContent = isBuy ? '▲ BUY' : '▼ SELL';
+
+        // 2. Calculate Risk Amount & Lot Size
+        const riskAmount = balance * (riskPct / 100);
+        const exactLot = riskAmount / (slDistance * DOLLARS_PER_MOVE_PER_LOT);
+        const flooredLot = Math.floor(exactLot * 100) / 100;
+        const isBelowMin = exactLot < 0.01;
+        const recommendedLot = isBelowMin ? 0.01 : flooredLot;
+        const lotStr = recommendedLot.toFixed(2);
+
+        el.lotDisplay.textContent = lotStr;
+        if (!copyTimer) {
+          el.copyBtnText.textContent = `COPY LOT SIZE (${lotStr})`;
+        }
+
+        // 3. Classify Lot Tier (Micro, Mini, Standard, or Minimum 0.01 Micro Lot)
+        if (isBelowMin) {
+          const minMicroRisk = 0.01 * slDistance * DOLLARS_PER_MOVE_PER_LOT;
+          const actualRiskPct = (minMicroRisk / balance) * 100;
+          el.tierBadge.className = 'tier-pill micro';
+          el.tierBadge.textContent = 'MICRO LOT (MIN 0.01)';
+
+          el.smallAccountNote.innerHTML =
+            `Minimum tradable lot is <strong>0.01</strong> (exact math: ${exactLot.toFixed(4)}). ` +
+            `At <strong>0.01 lot</strong>, this SL risks <strong>${formatUSD(minMicroRisk)}</strong> (<strong>${actualRiskPct.toFixed(1)}%</strong> of your balance).`;
+          el.smallAccountNote.classList.remove('hidden');
+        } else if (recommendedLot < 0.10) {
+          el.tierBadge.className = 'tier-pill micro';
+          el.tierBadge.textContent = 'MICRO LOT (0.01 - 0.09)';
+          el.smallAccountNote.classList.add('hidden');
+        } else if (recommendedLot < 1.00) {
+          el.tierBadge.className = 'tier-pill mini';
+          el.tierBadge.textContent = 'MINI LOT (0.10 - 0.99)';
+          el.smallAccountNote.classList.add('hidden');
+        } else {
+          el.tierBadge.className = 'tier-pill standard';
+          el.tierBadge.textContent = 'STANDARD LOT (1.00+)';
+          el.smallAccountNote.classList.add('hidden');
+        }
+
+        // 4. Risk Amount & SL Distance
+        const actualRisk = recommendedLot * slDistance * DOLLARS_PER_MOVE_PER_LOT;
+        const slPoints = Math.round(slDistance * 100);
+
+        el.riskAmountVal.textContent = formatUSD(actualRisk);
+        el.slDistVal.textContent = `${formatUSD(slDistance)} (${slPoints.toLocaleString()} pts)`;
+
+        // 5. Optional Take Profit & Risk-to-Reward (R:R)
+        if (!Number.isNaN(tp) && tp > 0) {
+          const validTp = isBuy ? (tp > entry) : (tp < entry);
+          if (!validTp) {
+            el.rrVal.textContent = 'Invalid TP';
+            el.profitAmountVal.textContent = isBuy ? 'TP must be > Entry' : 'TP must be < Entry';
+          } else {
+            const tpDistance = Math.abs(tp - entry);
+            const rr = tpDistance / slDistance;
+            const potentialProfit = recommendedLot * tpDistance * DOLLARS_PER_MOVE_PER_LOT;
+
+            el.rrVal.textContent = `1 : ${rr.toFixed(2)}`;
+            el.profitAmountVal.textContent = `+${formatUSD(potentialProfit)}`;
+          }
+        } else {
+          el.rrVal.textContent = '— : —';
+          el.profitAmountVal.textContent = '—';
+        }
+      }
+
+      async function copyLotValue() {
+        const valueToCopy = el.lotDisplay.textContent.trim();
+        let copied = false;
+
+        if (navigator.clipboard && window.isSecureContext) {
+          try {
+            await navigator.clipboard.writeText(valueToCopy);
+            copied = true;
+          } catch (err) {
+            copied = false;
+          }
+        }
+
+        if (!copied) {
+          const ta = document.createElement('textarea');
+          ta.value = valueToCopy;
+          ta.style.position = 'fixed';
+          ta.style.left = '-9999px';
+          document.body.appendChild(ta);
+          ta.focus();
+          ta.select();
+          try {
+            copied = document.execCommand('copy');
+          } catch (err) {
+            copied = false;
+          }
+          document.body.removeChild(ta);
+        }
+
+        if (copied) {
+          if (navigator.vibrate) navigator.vibrate(35);
+
+          el.copyBtn.classList.add('copied');
+          el.copyBtnText.textContent = `COPIED! (${valueToCopy})`;
+          el.copyIcon.innerHTML = '<polyline points="20 6 9 17 4 12"></polyline>';
+
+          clearTimeout(copyTimer);
+          copyTimer = setTimeout(() => {
+            copyTimer = null;
+            el.copyBtn.classList.remove('copied');
+            const currentLot = el.lotDisplay.textContent.trim();
+            el.copyBtnText.textContent = currentLot === '0.00'
+              ? 'COPY LOT SIZE'
+              : `COPY LOT SIZE (${currentLot})`;
+            el.copyIcon.innerHTML = '<rect x="9" y="9" width="13" height="13" rx="2" ry="2"></rect><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path>';
+          }, 1800);
+        }
+      }
+
+      [el.balance, el.risk, el.entry, el.sl, el.tp].forEach((input) => {
+        input.addEventListener('input', calculate);
+      });
+
+      el.copyBtn.addEventListener('click', copyLotValue);
+      el.lotTapBtn.addEventListener('click', copyLotValue);
+
+      el.clearBtn.addEventListener('click', () => {
+        el.balance.value = '';
+        el.risk.value = '';
+        el.entry.value = '';
+        el.sl.value = '';
+        el.tp.value = '';
+        showError('');
+        resetOutput('ENTER TRADE DETAILS');
+        el.balance.focus();
+      });
+    })();
+  </script>
+</body>
+</html>
